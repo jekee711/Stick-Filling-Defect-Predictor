@@ -132,7 +132,7 @@ def _process_table(ds: Dataset) -> str:
 def _container_table(ds: Dataset) -> str:
     """표 3 — 용기 사양 및 추정 기하."""
     headers = ["L/T 번호", "본체재질", "깊이mm", "전장mm", "충전g", "밀도g/cc",
-               "부피cc", "추정직경mm", "임심부", "밀착", "이형제", "캡탈리kgf", "CT판정"]
+               "부피cc", "추정직경mm", "임심부†", "밀착", "이형제", "캡탈리kgf", "CT판정"]
     aligns = ["left", "left", "right", "right", "right", "right", "right", "right",
               "left", "center", "center", "right", "left"]
     rows = []
@@ -145,8 +145,10 @@ def _container_table(ds: Dataset) -> str:
                      _fmt(g.fill_volume_cm3, ".2f"), _fmt(g.diameter_mm),
                      core, "Y" if c.tight_fit else "·", "Y" if c.release_agent else "·",
                      _fmt(c.cap_removal_kgf, ".1f"), c.ct_verdict or "-"])
-    return render_table(headers, rows, aligns,
-                        "■ 표 3 — 용기 사양 · 추정 기하 (직경은 질량·밀도·깊이 역산값 = 추정치)")
+    table = render_table(headers, rows, aligns,
+                         "■ 표 3 — 용기 사양 · 추정 기하 (직경은 질량·밀도·깊이 역산값 = 추정치)")
+    return (table + "\n† 임심부는 원문 보존용 참고 열이다. 담당자 지정에 따라 Layer 1 규칙 입력과 "
+            "Layer 2 물리 입력에서 제외한다 (rules/features.py EXCLUDED_FEATURES).")
 
 
 def _defect_table(ds: Dataset) -> str:
