@@ -35,8 +35,7 @@ REQUIRED_PACKAGES: Tuple[Tuple[str, str, bool], ...] = (
     ("fastapi", "fastapi", True),
     ("uvicorn", "uvicorn", True),
     ("pydantic", "pydantic", True),
-    ("matplotlib", "matplotlib", False),   # CLI 그림 저장에만 필요
-    ("pandas", "pandas", False),
+    ("matplotlib", "matplotlib", False),   # CLI 그림 저장에만 필요 (뷰어·API 에는 불필요)
 )
 
 MIN_PYTHON = (3, 10)
