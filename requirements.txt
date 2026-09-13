@@ -1,0 +1,11 @@
+# 완전 오프라인 로컬 실행 전제. 런타임 CDN/원격 API 의존 없음.
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+openpyxl>=3.1
+PyYAML>=6.0
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2.6
+pytest>=8.0
+matplotlib>=3.8
