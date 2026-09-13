@@ -60,6 +60,20 @@ def _cmd_physics(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_loo(args: argparse.Namespace) -> int:
+    """``loo`` 서브커맨드 — 4 단계 Leave-One-Out 검증 보고서를 출력한다."""
+    from .validation import format_validation_report, run_validation, save_loo_plot
+    from .physics.solidification import SolverOptions
+
+    ds = load_dataset(args.path)
+    options = SolverOptions(n_radial=args.n_radial, n_axial=args.n_axial,
+                            sample_dt_s=args.sample_dt)
+    run = run_validation(ds, options=options)
+    plot = save_loo_plot(run, args.plot) if args.plot else None
+    print(format_validation_report(run, plot_path=plot))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """CLI 파서를 만든다."""
     p = argparse.ArgumentParser(
@@ -87,6 +101,14 @@ def build_parser() -> argparse.ArgumentParser:
     ph.add_argument("--threshold", type=float, default=0.004,
                     help="핀홀 발생 판정 공극 부피비 임계값")
     ph.set_defaults(func=_cmd_physics)
+
+    lo = sub.add_parser("loo", help="4 단계: Leave-One-Out 검증 (혼동행렬 + 오분류 원인)")
+    lo.add_argument("--path", default=DEFAULT_DATASET_PATH, help="엑셀 데이터셋 경로")
+    lo.add_argument("--plot", default=None, help="LOO 요약 그림 저장 경로 (.png)")
+    lo.add_argument("--n-radial", type=int, default=16, help="반경 방향 셀 수")
+    lo.add_argument("--n-axial", type=int, default=15, help="축방향 슬라이스 수")
+    lo.add_argument("--sample-dt", type=float, default=4.0, help="해 기록 간격 (초)")
+    lo.set_defaults(func=_cmd_loo)
 
     return p
 

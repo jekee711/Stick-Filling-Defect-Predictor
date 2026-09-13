@@ -25,6 +25,20 @@
 
 `physics/` 는 FastAPI 없이 단독 임포트로 동작한다 (논문 계산·테스트용).
 
+## 검증 현황 (n=10, 핀홀 발생 5 / 미발생 5)
+
+| 검증 | 결과 |
+|---|---|
+| 2026-0006 "핀홀 하부 1/3" 재현 | **일치** — 구간 하부, 축방향 비율 0.33. 대입 파라미터에 무관하게 안정 |
+| LOO 최고 성적 | Layer 1 규칙 70%, MCC +0.50, **p=0.222 (유의하지 않음)** |
+| 공극 부피비의 순위 판별력 | AUC 0.36 (p=0.79) — 우연 수준 |
+
+물리 모델은 **공극이 어디에 얼마나 생기는가**는 재현하지만 **그것이 핀홀로 기재되는가**는
+가리지 못한다. 핀홀 5 건의 LT 원문이 지목한 원인이 전부 용기 구조(임심부·밀착형·투입구
+형상)인데, 임심부는 담당자 지정으로 제외했고 나머지는 데이터셋에 열이 없기 때문이다.
+n=10 에서 정확도 70% 는 무작위로도 흔히 나오므로(우연 분포상 60% 이상이 50%),
+이 수치를 성능으로 보고하지 않는다.
+
 ## 데이터
 
 **사내 처방 데이터는 DRM 대상이라 리포지토리에 포함하지 않는다.** 원본 엑셀을 아래 경로에
@@ -48,6 +62,9 @@ python -m stick_defect_predictor.cli rules
 # 3 단계: Layer 2 물리 모델 검증 (2026-0006 재현) + matplotlib 그림
 python -m stick_defect_predictor.cli physics --plots out
 
+# 4 단계: Leave-One-Out 검증 (혼동행렬 + 오분류 원인)
+python -m stick_defect_predictor.cli loo --plot out/loo.png
+
 # 테스트 (데이터셋이 없으면 데이터 의존 테스트는 자동 skip)
 python -m pytest tests/ -q
 ```
@@ -57,6 +74,6 @@ python -m pytest tests/ -q
 - [x] **1 단계** 데이터 로더 + 스키마 — 10 건 로딩, 정합성 8 항목 교차 검증
 - [x] **2 단계** Layer 1 규칙 엔진 + `rules.yaml` — 규칙 15 건, 10 건 백테스트
 - [x] **3 단계** Layer 2 물리 모델 — β_eff → 1D/2D Stefan → V_void, 2026-0006 재현 확인
-- [ ] 4 단계 Leave-One-Out 검증
+- [x] **4 단계** Leave-One-Out 검증 — 모델 4 종, 정확 검정 p-값·MCC·AUC 동반
 - [ ] 5 단계 FastAPI + pydantic 스키마
 - [ ] 6 단계 Three.js 뷰어
