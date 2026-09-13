@@ -74,6 +74,19 @@ def _cmd_loo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve(args: argparse.Namespace) -> int:
+    """``serve`` 서브커맨드 — FastAPI 서버를 127.0.0.1 에 띄운다 (완전 오프라인)."""
+    import uvicorn
+
+    from .api import create_app
+
+    app = create_app(dataset_path=args.path, db_path=args.db)
+    print(f"http://{args.host}:{args.port}/        3D 뷰어")
+    print(f"http://{args.host}:{args.port}/docs    OpenAPI 문서")
+    uvicorn.run(app, host=args.host, port=args.port, log_level=args.log_level)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """CLI 파서를 만든다."""
     p = argparse.ArgumentParser(
@@ -109,6 +122,14 @@ def build_parser() -> argparse.ArgumentParser:
     lo.add_argument("--n-axial", type=int, default=15, help="축방향 슬라이스 수")
     lo.add_argument("--sample-dt", type=float, default=4.0, help="해 기록 간격 (초)")
     lo.set_defaults(func=_cmd_loo)
+
+    sv = sub.add_parser("serve", help="5~6 단계: FastAPI 서버 + 3D 뷰어 (127.0.0.1)")
+    sv.add_argument("--path", default=DEFAULT_DATASET_PATH, help="엑셀 데이터셋 경로")
+    sv.add_argument("--db", default="data/runs.sqlite", help="SQLite 경로")
+    sv.add_argument("--host", default="127.0.0.1", help="바인딩 주소 (로컬 전용)")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--log-level", default="info")
+    sv.set_defaults(func=_cmd_serve)
 
     return p
 

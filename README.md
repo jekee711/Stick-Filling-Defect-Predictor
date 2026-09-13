@@ -65,6 +65,11 @@ python -m stick_defect_predictor.cli physics --plots out
 # 4 단계: Leave-One-Out 검증 (혼동행렬 + 오분류 원인)
 python -m stick_defect_predictor.cli loo --plot out/loo.png
 
+# 5~6 단계: FastAPI 서버 + 3D 뷰어 (127.0.0.1, 완전 오프라인)
+python -m stick_defect_predictor.cli serve
+#   http://127.0.0.1:8000/       3D 뷰어
+#   http://127.0.0.1:8000/docs   OpenAPI 문서
+
 # 테스트 (데이터셋이 없으면 데이터 의존 테스트는 자동 skip)
 python -m pytest tests/ -q
 ```
@@ -75,5 +80,5 @@ python -m pytest tests/ -q
 - [x] **2 단계** Layer 1 규칙 엔진 + `rules.yaml` — 규칙 15 건, 10 건 백테스트
 - [x] **3 단계** Layer 2 물리 모델 — β_eff → 1D/2D Stefan → V_void, 2026-0006 재현 확인
 - [x] **4 단계** Leave-One-Out 검증 — 모델 4 종, 정확 검정 p-값·MCC·AUC 동반
-- [ ] 5 단계 FastAPI + pydantic 스키마
+- [x] **5 단계** FastAPI + pydantic 스키마 + SQLite — Layer 3 격자 탐색 포함
 - [ ] 6 단계 Three.js 뷰어
