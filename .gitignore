@@ -19,3 +19,6 @@ venv/
 *.egg-info/
 build/
 dist/
+
+# 생성 산출물 (그림 등) — 재생성 가능하므로 커밋하지 않는다
+out/
