@@ -48,31 +48,92 @@ n=10 에서 정확도 70% 는 무작위로도 흔히 나오므로(우연 분포�
 data/raw/선스틱_LT_결함예측_데이터셋.xlsx
 ```
 
+**데이터셋이 없어도 프로그램은 실행됩니다.** 물리 계산·규칙 진단·용기 역설계·3D 뷰어가
+모두 동작하며, 뷰어의 '실측 LT 사례 불러오기' 드롭다운만 비어 있게 됩니다.
+
+## 산출물 구조
+
+```
+stick_defect_predictor/
+├── data/         로더·스키마·원문 파서·기하 추정
+├── rules/        Layer 1 규칙 엔진 + rules.yaml (선언형)
+├── physics/      Layer 2 — shrinkage / solidification / void_model  (FastAPI 무의존)
+├── inverse/      Layer 3 용기 파라미터 격자 탐색
+├── api/          FastAPI 라우터 + pydantic 스키마 + SQLite
+├── validation/   LOO 검증과 소표본 지표
+├── diagnostics.py  실행 환경 자가 진단 (stick-defect doctor)
+└── cli.py        서브커맨드 data / rules / physics / loo / serve / doctor
+ui/
+├── index.html
+└── static/
+    ├── vendor/three.module.js · OrbitControls.js  (동봉, CDN 금지)
+    ├── viewer.js   Three.js 씬
+    └── app.js      폼·API 호출
+tests/            263 개
+```
+
 ## 설치 · 실행
 
+### 1. 내려받기
+
 ```bash
-pip install -r requirements.txt
-
-# 1 단계: 데이터셋 로딩 검수 표
-python -m stick_defect_predictor.cli data
-
-# 2 단계: Layer 1 규칙 엔진 백테스트 (예측 vs 실제)
-python -m stick_defect_predictor.cli rules
-
-# 3 단계: Layer 2 물리 모델 검증 (2026-0006 재현) + matplotlib 그림
-python -m stick_defect_predictor.cli physics --plots out
-
-# 4 단계: Leave-One-Out 검증 (혼동행렬 + 오분류 원인)
-python -m stick_defect_predictor.cli loo --plot out/loo.png
-
-# 5~6 단계: FastAPI 서버 + 3D 뷰어 (127.0.0.1, 완전 오프라인)
-python -m stick_defect_predictor.cli serve
-#   http://127.0.0.1:8000/       3D 뷰어
-#   http://127.0.0.1:8000/docs   OpenAPI 문서
-
-# 테스트 (데이터셋이 없으면 데이터 의존 테스트는 자동 skip)
-python -m pytest tests/ -q
+git clone -b claude/stick-fill-defect-prediction-lcomzc \
+  https://github.com/jekee711/Stick-filling-defect-simulator.git
+cd Stick-filling-defect-simulator
 ```
+
+### 2. 설치 (둘 중 하나)
+
+```bash
+pip install -e .                  # 권장 — 아무 디렉터리에서나 stick-defect 명령 사용 가능
+pip install -r requirements.txt   # 대안 — 이 경우 항상 저장소 루트에서 실행해야 한다
+```
+
+Windows 는 `pip` 대신 `py -3.11 -m pip` 를 쓰세요. **Python 3.10 이상**이 필요합니다.
+
+### 3. 환경 점검 — 안 켜지면 여기부터
+
+```bash
+stick-defect doctor
+```
+
+파이썬 버전 · 패키지 · Three.js 동봉 파일 · 규칙셋 · 데이터셋 · 포트를 순서대로 확인하고,
+막힌 항목마다 고치는 방법을 함께 출력합니다.
+
+### 4. 실행
+
+```bash
+stick-defect serve
+#   3D 뷰어      http://127.0.0.1:8000/
+#   OpenAPI 문서 http://127.0.0.1:8000/docs
+```
+
+포트가 이미 쓰이고 있으면 `stick-defect serve --port 8001`.
+
+### 단계별 CLI
+
+```bash
+stick-defect data                    # 1 단계 데이터 로딩 검수표
+stick-defect rules                   # 2 단계 규칙 백테스트
+stick-defect physics --plots out     # 3 단계 물리 검증 (2026-0006 재현)
+stick-defect loo --plot out/loo.png  # 4 단계 Leave-One-Out 검증
+python -m pytest tests/ -q           # 테스트 263 개
+```
+
+`pip install -e .` 을 하지 않았다면 저장소 루트에서
+`python -m stick_defect_predictor.cli <명령>` 형태로 실행하세요.
+
+## 안 켜질 때
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| `No module named stick_defect_predictor` | 저장소 루트가 아닌 곳에서 실행 | `pip install -e .` 후 `stick-defect serve` |
+| `No module named fastapi` / `uvicorn` | 의존성 미설치 | `pip install -e .` |
+| `Address already in use` | 포트 8000 점유 | `stick-defect serve --port 8001` |
+| 서버는 뜨는데 뷰어가 빈 화면 | Three.js 동봉 파일 누락 | `stick-defect doctor` 로 확인 후 다시 clone |
+| 드롭다운에 LT 사례가 없음 | 데이터셋 미배치 (정상 동작) | 아래 '데이터' 참조 — 없어도 나머지는 전부 동작 |
+
+그래도 안 되면 `stick-defect doctor` 출력 전체를 그대로 보내 주세요.
 
 ## 진행 현황
 
@@ -81,4 +142,4 @@ python -m pytest tests/ -q
 - [x] **3 단계** Layer 2 물리 모델 — β_eff → 1D/2D Stefan → V_void, 2026-0006 재현 확인
 - [x] **4 단계** Leave-One-Out 검증 — 모델 4 종, 정확 검정 p-값·MCC·AUC 동반
 - [x] **5 단계** FastAPI + pydantic 스키마 + SQLite — Layer 3 격자 탐색 포함
-- [ ] 6 단계 Three.js 뷰어
+- [x] **6 단계** Three.js 뷰어 — 반투명 본체 + 내부 공극 + 단면 + 고화 애니메이션

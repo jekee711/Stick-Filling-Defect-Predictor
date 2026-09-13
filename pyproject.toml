@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stick-defect-predictor"
+version = "0.1.0"
+description = "스틱 충진 결함 예측 및 용기 형상 설계 (완전 오프라인)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "openpyxl>=3.1",
+    "PyYAML>=6.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.8"]
+dev = ["pytest>=8.0", "matplotlib>=3.8", "httpx>=0.27"]
+
+# 설치 후 아무 디렉터리에서나 실행할 수 있는 명령을 제공한다.
+# (저장소 루트에서만 되는 `python -m ...` 때문에 못 켜는 일을 막기 위함)
+[project.scripts]
+stick-defect = "stick_defect_predictor.cli:main"
+
+[tool.setuptools]
+packages = [
+    "stick_defect_predictor",
+    "stick_defect_predictor.data",
+    "stick_defect_predictor.rules",
+    "stick_defect_predictor.physics",
+    "stick_defect_predictor.inverse",
+    "stick_defect_predictor.api",
+    "stick_defect_predictor.validation",
+]
+
+[tool.setuptools.package-data]
+"stick_defect_predictor.rules" = ["rules.yaml"]

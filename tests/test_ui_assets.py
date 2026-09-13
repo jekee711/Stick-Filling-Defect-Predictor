@@ -124,3 +124,45 @@ class TestViewerRequirements:
     def test_validation_caveat_is_shown(self):
         """LOO 판별력 한계를 화면에서도 알린다."""
         assert "단독 근거로 쓰지 마세요" in _read("static", "app.js")
+
+
+class TestDiagnostics:
+    """``doctor`` 가 실제로 문제를 잡아내는지 — '안 켜진다' 를 줄이는 것이 목적이다."""
+
+    def test_all_checks_pass_in_this_environment(self):
+        from stick_defect_predictor.data import DEFAULT_DATASET_PATH
+        from stick_defect_predictor.diagnostics import run_checks
+        checks = run_checks(DEFAULT_DATASET_PATH)
+        fatal = [c for c in checks if not c.ok and c.fatal]
+        assert not fatal, [f"{c.name}: {c.detail}" for c in fatal]
+
+    def test_missing_dataset_is_not_fatal(self, tmp_path):
+        """데이터셋이 없어도 프로그램은 실행되어야 한다."""
+        from stick_defect_predictor.diagnostics import run_checks
+        checks = run_checks(str(tmp_path / "없는파일.xlsx"))
+        ds = next(c for c in checks if c.name.startswith("데이터셋"))
+        assert not ds.ok and not ds.fatal
+        assert not [c for c in checks if not c.ok and c.fatal]
+
+    def test_busy_port_is_detected(self):
+        import socket
+        from stick_defect_predictor.diagnostics import port_available
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            s.listen(1)
+            port = s.getsockname()[1]
+            assert not port_available("127.0.0.1", port)
+        assert port_available("127.0.0.1", port)
+
+    def test_report_tells_how_to_fix(self, tmp_path):
+        from stick_defect_predictor.diagnostics import format_report, run_checks
+        text = format_report(run_checks(str(tmp_path / "x.xlsx")))
+        assert "실행 가능합니다" in text and "stick-defect serve" in text
+
+    def test_entry_point_is_declared(self):
+        """설치 후 아무 디렉터리에서나 실행할 수 있어야 한다."""
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "pyproject.toml"), encoding="utf-8") as fh:
+            toml = fh.read()
+        assert 'stick-defect = "stick_defect_predictor.cli:main"' in toml
+        assert 'requires-python = ">=3.10"' in toml

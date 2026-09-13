@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from .data import DEFAULT_DATASET_PATH, load_dataset
@@ -74,15 +75,48 @@ def _cmd_loo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    """``doctor`` 서브커맨드 — 서버가 뜨지 않을 때 원인을 짚어 준다."""
+    from .diagnostics import format_report, run_checks
+
+    checks = run_checks(args.path, args.host, args.port)
+    print(format_report(checks, args.host, args.port))
+    return 0 if all(c.ok or not c.fatal for c in checks) else 1
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
-    """``serve`` 서브커맨드 — FastAPI 서버를 127.0.0.1 에 띄운다 (완전 오프라인)."""
+    """``serve`` 서브커맨드 — FastAPI 서버를 127.0.0.1 에 띄운다 (완전 오프라인).
+
+    실패할 수 있는 지점(패키지 누락·포트 점유)을 먼저 점검해, 파이썬 역추적 대신
+    무엇을 고치면 되는지 알려 준다.
+    """
+    from .diagnostics import format_report, port_available, run_checks
+
+    checks = run_checks(args.path, args.host, args.port)
+    blocking = [c for c in checks if not c.ok and c.fatal]
+    if blocking:
+        print(format_report(checks, args.host, args.port), file=sys.stderr)
+        return 2
+
+    if not port_available(args.host, args.port):
+        print(f"포트 {args.host}:{args.port} 가 이미 사용 중입니다. "
+              f"--port {args.port + 1} 로 다시 실행하세요.", file=sys.stderr)
+        return 2
+
     import uvicorn
 
     from .api import create_app
 
     app = create_app(dataset_path=args.path, db_path=args.db)
-    print(f"http://{args.host}:{args.port}/        3D 뷰어")
-    print(f"http://{args.host}:{args.port}/docs    OpenAPI 문서")
+    if not os.path.exists(args.path):
+        print(f"[안내] 데이터셋이 없어 'LT 사례 불러오기' 는 비활성화됩니다 "
+              f"({os.path.abspath(args.path)}).")
+        print("       물리 계산·규칙 진단·역설계·3D 뷰어는 그대로 동작합니다.")
+    print()
+    print(f"  3D 뷰어      http://{args.host}:{args.port}/")
+    print(f"  OpenAPI 문서 http://{args.host}:{args.port}/docs")
+    print("  종료: Ctrl+C")
+    print()
     uvicorn.run(app, host=args.host, port=args.port, log_level=args.log_level)
     return 0
 
@@ -131,13 +165,38 @@ def build_parser() -> argparse.ArgumentParser:
     sv.add_argument("--log-level", default="info")
     sv.set_defaults(func=_cmd_serve)
 
+    dr = sub.add_parser("doctor", help="실행 환경 진단 — 서버가 안 뜰 때 먼저 실행")
+    dr.add_argument("--path", default=DEFAULT_DATASET_PATH, help="엑셀 데이터셋 경로")
+    dr.add_argument("--host", default="127.0.0.1")
+    dr.add_argument("--port", type=int, default=8000)
+    dr.set_defaults(func=_cmd_doctor)
+
     return p
 
 
 def main(argv=None) -> int:
-    """CLI 메인."""
+    """CLI 메인.
+
+    데이터셋 부재·의존성 누락처럼 흔한 실패는 파이썬 역추적 대신
+    무엇을 고쳐야 하는지 알려 주고 끝낸다.
+    """
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except FileNotFoundError as exc:
+        print(f"{exc}", file=sys.stderr)
+        print("\n환경을 점검하려면:  stick-defect doctor", file=sys.stderr)
+        return 2
+    except ModuleNotFoundError as exc:
+        print(f"필요한 패키지가 없습니다: {exc.name}", file=sys.stderr)
+        print("  pip install -r requirements.txt   (또는)  pip install -e .",
+              file=sys.stderr)
+        print("\n환경을 점검하려면:  python -m stick_defect_predictor.cli doctor",
+              file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\n중단되었습니다.", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":
