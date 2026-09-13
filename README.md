@@ -45,6 +45,9 @@ python -m stick_defect_predictor.cli data
 # 2 단계: Layer 1 규칙 엔진 백테스트 (예측 vs 실제)
 python -m stick_defect_predictor.cli rules
 
+# 3 단계: Layer 2 물리 모델 검증 (2026-0006 재현) + matplotlib 그림
+python -m stick_defect_predictor.cli physics --plots out
+
 # 테스트 (데이터셋이 없으면 데이터 의존 테스트는 자동 skip)
 python -m pytest tests/ -q
 ```
@@ -53,7 +56,7 @@ python -m pytest tests/ -q
 
 - [x] **1 단계** 데이터 로더 + 스키마 — 10 건 로딩, 정합성 8 항목 교차 검증
 - [x] **2 단계** Layer 1 규칙 엔진 + `rules.yaml` — 규칙 15 건, 10 건 백테스트
-- [ ] 3 단계 Layer 2 물리 모델 (CLI 검증, 2026-0006 재현)
+- [x] **3 단계** Layer 2 물리 모델 — β_eff → 1D/2D Stefan → V_void, 2026-0006 재현 확인
 - [ ] 4 단계 Leave-One-Out 검증
 - [ ] 5 단계 FastAPI + pydantic 스키마
 - [ ] 6 단계 Three.js 뷰어

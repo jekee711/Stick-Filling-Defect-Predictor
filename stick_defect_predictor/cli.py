@@ -42,6 +42,24 @@ def _cmd_rules(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_physics(args: argparse.Namespace) -> int:
+    """``physics`` 서브커맨드 — Layer 2 물리 모델 검증 보고서를 출력한다."""
+    from .physics.report import (DEFAULT_OPTIONS, format_physics_report,
+                                 run_physics, save_validation_plots)
+    from .physics.solidification import SolverOptions
+    from .physics.void_model import VoidParams
+
+    ds = load_dataset(args.path)
+    options = SolverOptions(n_radial=args.n_radial, n_axial=args.n_axial,
+                            sample_dt_s=args.sample_dt)
+    params = VoidParams(void_ratio_threshold=args.threshold)
+    run = run_physics(ds, options=options, void_params=params)
+    if args.plots:
+        save_validation_plots(run, args.plots)
+    print(format_physics_report(run, plot_dir=args.plots))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """CLI 파서를 만든다."""
     p = argparse.ArgumentParser(
@@ -59,6 +77,16 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--evidence", nargs="*", default=["2026-0006", "2025-0053"],
                    help="판정 근거 전문을 출력할 L/T 번호")
     r.set_defaults(func=_cmd_rules)
+
+    ph = sub.add_parser("physics", help="3 단계: Layer 2 물리 모델 검증 (2026-0006 재현)")
+    ph.add_argument("--path", default=DEFAULT_DATASET_PATH, help="엑셀 데이터셋 경로")
+    ph.add_argument("--plots", default=None, help="matplotlib 그림 저장 디렉터리")
+    ph.add_argument("--n-radial", type=int, default=16, help="반경 방향 셀 수")
+    ph.add_argument("--n-axial", type=int, default=15, help="축방향 슬라이스 수")
+    ph.add_argument("--sample-dt", type=float, default=4.0, help="해 기록 간격 (초)")
+    ph.add_argument("--threshold", type=float, default=0.004,
+                    help="핀홀 발생 판정 공극 부피비 임계값")
+    ph.set_defaults(func=_cmd_physics)
 
     return p
 
