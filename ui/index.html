@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스틱 충진 결함 예측 및 용기 형상 설계</title>
+<!--
+  완전 오프라인. CDN·외부 폰트·원격 API 를 일절 쓰지 않는다.
+  Three.js 는 ui/static/vendor 에 동봉한 것을 import map 으로 연결한다 (빌드 단계 없음).
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "./static/vendor/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./static/vendor/OrbitControls.js"
+  }
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23161b22'/%3E%3Crect x='5' y='2' width='6' height='12' rx='2' fill='%238aa3c0'/%3E%3Ccircle cx='8' cy='11' r='1.8' fill='%23f85149'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./static/app.css">
+</head>
+<body>
+<header>
+  <h1>스틱 충진 결함 예측 및 용기 형상 설계</h1>
+  <span class="badge">완전 오프라인 · 로컬 실행</span>
+  <span id="status" class="status">준비 중…</span>
+</header>
+
+<main>
+  <!-- ── 좌: 입력 ───────────────────────────────────────────── -->
+  <section id="panel" aria-label="입력 패널">
+    <div class="group">
+      <label for="trial">실측 LT 사례 불러오기</label>
+      <select id="trial"><option value="">— 직접 입력 —</option></select>
+    </div>
+
+    <details open>
+      <summary>용기 형상</summary>
+      <div class="slider"><label for="depth">충전 깊이</label>
+        <input type="range" id="depth" min="15" max="45" step="0.5" value="25.1">
+        <output for="depth" id="depth-out">25.1 mm</output></div>
+      <div class="slider"><label for="diameter">내경</label>
+        <input type="range" id="diameter" min="18" max="40" step="0.2" value="29.6">
+        <output for="diameter" id="diameter-out">29.6 mm</output></div>
+      <div class="slider"><label for="wall">벽 두께</label>
+        <input type="range" id="wall" min="0.4" max="3" step="0.1" value="1.2">
+        <output for="wall" id="wall-out">1.2 mm</output></div>
+      <div class="slider"><label for="material">재질</label>
+        <select id="material">
+          <option value="PP">PP (k=0.22)</option>
+          <option value="ABS">ABS (k=0.17)</option>
+          <option value="POM">POM (k=0.31)</option>
+        </select></div>
+      <p class="note">임심부는 담당자 지정으로 입력·계산에서 제외되어 있습니다.</p>
+    </details>
+
+    <details open>
+      <summary>공정 조건</summary>
+      <div class="slider"><label for="fill">충전온도</label>
+        <input type="range" id="fill" min="70" max="100" step="0.5" value="85">
+        <output for="fill" id="fill-out">85 ℃</output></div>
+      <div class="slider"><label for="slow">상온 서냉</label>
+        <input type="range" id="slow" min="0" max="600" step="10" value="270">
+        <output for="slow" id="slow-out">270 s</output></div>
+      <div class="slider"><label for="chill">냉각 온도</label>
+        <input type="range" id="chill" min="-20" max="10" step="1" value="-5">
+        <output for="chill" id="chill-out">-5 ℃</output></div>
+      <div class="slider"><label for="chills">냉각 시간</label>
+        <input type="range" id="chills" min="60" max="900" step="10" value="360">
+        <output for="chills" id="chills-out">360 s</output></div>
+    </details>
+
+    <details>
+      <summary>제형 조성</summary>
+      <div class="slider"><label for="wax84">왁스 84~86℃</label>
+        <input type="range" id="wax84" min="0" max="25" step="0.1" value="9.1">
+        <output for="wax84" id="wax84-out">9.1 %</output></div>
+      <div class="slider"><label for="wax88">왁스 88~92℃</label>
+        <input type="range" id="wax88" min="0" max="25" step="0.1" value="3.5">
+        <output for="wax88" id="wax88-out">3.5 %</output></div>
+      <div class="slider"><label for="wax80">왁스 ≤80℃</label>
+        <input type="range" id="wax80" min="0" max="25" step="0.1" value="0">
+        <output for="wax80" id="wax80-out">0 %</output></div>
+      <div class="slider"><label for="oil">오일</label>
+        <input type="range" id="oil" min="20" max="75" step="1" value="50">
+        <output for="oil" id="oil-out">50 %</output></div>
+      <div class="slider"><label for="powder">파우더</label>
+        <input type="range" id="powder" min="0" max="30" step="0.5" value="3">
+        <output for="powder" id="powder-out">3 %</output></div>
+      <div class="slider"><label for="water">물</label>
+        <input type="range" id="water" min="0" max="40" step="1" value="28">
+        <output for="water" id="water-out">28 %</output></div>
+    </details>
+
+    <div class="group">
+      <label><input type="checkbox" id="auto" checked> 슬라이더 변경 시 자동 재계산</label>
+      <button id="recalc" type="button">지금 재계산</button>
+      <button id="inverse" type="button" class="secondary">용기 형상 역설계 실행</button>
+    </div>
+  </section>
+
+  <!-- ── 중: 3D ────────────────────────────────────────────── -->
+  <section id="stage" aria-label="3D 뷰어">
+    <div id="canvas-wrap"></div>
+    <div id="toolbar" role="group" aria-label="뷰 제어">
+      <button id="btn-section" type="button" aria-pressed="false">단면 보기</button>
+      <button id="btn-play" type="button" aria-pressed="false">고화 애니메이션</button>
+      <label class="inline"><input type="checkbox" id="show-void" checked> 공극 표시</label>
+      <label class="inline"><input type="checkbox" id="show-obs"> 관측 구간 겹쳐 보기</label>
+      <span class="spacer"></span>
+      <label class="inline" for="time">t</label>
+      <input type="range" id="time" min="0" max="100" value="100" step="1">
+      <output for="time" id="time-out">고화 완료</output>
+    </div>
+    <div id="legend" aria-label="범례"></div>
+  </section>
+
+  <!-- ── 우: 결과 ──────────────────────────────────────────── -->
+  <section id="result" aria-label="예측 결과와 근거">
+    <div id="verdict"></div>
+    <div id="risks"></div>
+    <details id="evidence-box"><summary>물리 계산 근거 전문 (수식·파라미터·중간값)</summary>
+      <pre id="evidence"></pre></details>
+    <div id="inverse-out"></div>
+  </section>
+</main>
+
+<script type="module" src="./static/app.js"></script>
+</body>
+</html>
