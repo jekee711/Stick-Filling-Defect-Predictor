@@ -653,7 +653,7 @@ function calc(light){
   else op.push(`<p><b>3. 함몰</b> → 이상 없음 예상 (${riskText(pr.dent)}).</p>`);
   if(S1){
     const c1=cond('c');
-    if(Math.abs(ratio-1)>0.05) op.push(`<p><b>4. 냉각 조건</b> → 입력한 조건(충전 ${c1.Tfill}℃, 냉각 ${c1.Tcold}℃ ${c1.tCold}분)이 실험을 수행한 조건과 달라 핀홀 예측값을 ${ratio>1?'상향':'하향'}(×${ratio.toFixed(2)}) 보정함.</p>`);
+    if(Math.abs(ratio-1)>0.05) op.push(`<p><b>4. 냉각 조건</b> → 입력한 조건(충전 ${c1.Tfill}℃, 냉각 ${c1.Tcold}℃ ${c1.tCold}분)이 실험을 수행한 조건과 달라 핀홀 예측값을 ${ratio>1?'상향':'하향'}(×${ratio.toFixed(2)}) 보정함. 이 보정은 응고 해석의 비율로 계산한 참고값이며 실측으로 검증되지 않았음.</p>`);
     if(S1.fsEndCold<0.9) op.push(`<p><b>5. 냉각 시간</b> → 냉각 종료 시 고상분율 ${(S1.fsEndCold*100).toFixed(0)}%로 완전 응고 전. 냉각 시간 연장 또는 이송 시 주의 요망.</p>`);
   }
   $("opinion").innerHTML=op.join("");
@@ -669,7 +669,7 @@ function calc(light){
   const best=drawTernary(p,L,E);
   {const bb=best.found?best:best.alt;
    if(bb){const bp=bb.p.map(v=>(v*100).toFixed(1));
-    $("reco").innerHTML=(best.found?'권장 처방':'적합 영역이 없습니다. 초과 확률이 가장 낮은 처방은')+` A ${bp[0]} / B ${bp[1]} / C ${bp[2]} % → 핀홀 ${bb.pr.h.toFixed(1)} mm(초과 확률 ${(bb.J.pinP*100).toFixed(0)}%), 크랙 ${(bb.pr.crack*100).toFixed(0)}%, 함몰 ${(bb.pr.dent*100).toFixed(0)}% <button class="btn noprint" id="useBest" style="padding:2px 8px;font-size:11.5px">적용</button>`;
+    $("reco").innerHTML=(best.found?'참고(미검증, 실험 필요): 계산상 핀홀이 가장 낮은 조성':'적합 영역이 없습니다. 초과 확률이 가장 낮은 조성(참고, 미검증)은')+` A ${bp[0]} / B ${bp[1]} / C ${bp[2]} % → 핀홀 ${bb.pr.h.toFixed(1)} mm(초과 확률 ${(bb.J.pinP*100).toFixed(0)}%), 크랙 ${(bb.pr.crack*100).toFixed(0)}%, 함몰 ${(bb.pr.dent*100).toFixed(0)}% <button class="btn noprint" id="useBest" style="padding:2px 8px;font-size:11.5px">적용</button>`;
     $("useBest").onclick=()=>{state.w=bb.p.map(v=>+(v*100).toFixed(1));syncInputs();calc();};}
    else $("reco").textContent='현재 모델에서는 권장할 처방이 없습니다.';}
   drawStick(prAdj,J,L,E);$('svg').setAttribute('viewBox',`0 14 200 ${Math.min(326,L*Math.min(250/L,5)+74)}`);
